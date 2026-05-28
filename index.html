@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dominó Clásico Premium</title>
+
+<style>
+
+:root{
+    --cafe:#d6b48a;
+    --cafe-oscuro:#8b5e3c;
+    --azul:#16324f;
+    --dorado:#ffd700;
+    --mesa:#245c3a;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    min-height:100vh;
+    background:linear-gradient(135deg,var(--cafe),var(--azul));
+    display:flex;
+    flex-direction:column;
+    color:white;
+}
+
+/* HEADER */
+
+header{
+    text-align:center;
+    padding:18px;
+    background:rgba(0,0,0,.35);
+    border-bottom:3px solid var(--dorado);
+}
+
+header h1{
+    color:var(--dorado);
+    letter-spacing:3px;
+    font-size:32px;
+}
+
+/* INFO */
+
+.info{
+    display:flex;
+    justify-content:space-around;
+    padding:12px;
+    background:rgba(255,255,255,.08);
+}
+
+.info div{
+    text-align:center;
+    font-weight:bold;
+}
+
+.info span{
+    display:block;
+    font-size:22px;
+    margin-top:5px;
+}
+
+/* MENSAJE */
+
+#mensaje{
+    text-align:center;
+    padding:12px;
+    font-size:20px;
+    color:#fff4b0;
+}
+
+/* MESA */
+
+#mesa{
+    flex:1;
+    margin:15px;
+    padding:20px;
+    background:
+    radial-gradient(circle,#2f7d53,#1f5f3e);
+    border:6px solid #5b3a1f;
+    border-radius:25px;
+    overflow:auto;
+}
+
+/* ZONAS CPUs */
+
+.cpuContainer{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:25px;
+    gap:15px;
+}
+
+.cpuZona{
+    display:flex;
+    gap:4px;
+    flex-wrap:wrap;
+    justify-content:center;
+    flex:1;
+}
+
+/* CENTRO */
+
+#mesaCentro{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:5px;
+    min-height:130px;
+}
+
+/* FICHAS */
+
+.ficha{
+    background:linear-gradient(145deg,#fff,#e5e5e5);
+    border:2px solid #111;
+    border-radius:10px;
+    box-shadow:0 4px 10px rgba(0,0,0,.4);
+    display:flex;
+    transition:.2s;
+}
+
+.ficha:hover{
+    transform:translateY(-5px) scale(1.05);
+    cursor:pointer;
+}
+
+.vertical{
+    width:58px;
+    height:110px;
+    flex-direction:column;
+}
+
+.horizontal{
+    width:110px;
+    height:58px;
+    flex-direction:row;
+}
+
+.linea{
+    background:#111;
+}
+
+.vertical .linea{
+    width:100%;
+    height:2px;
+}
+
+.horizontal .linea{
+    width:2px;
+    height:100%;
+}
+
+.lado{
+    flex:1;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    padding:6px;
+}
+
+.punto{
+    width:10px;
+    height:10px;
+    background:#000;
+    border-radius:50%;
+    margin:auto;
+}
+
+/* JUGADOR */
+
+#zonaJugador{
+    padding:18px;
+    background:rgba(0,0,0,.35);
+    border-top:3px solid var(--dorado);
+}
+
+#mano{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:18px;
+}
+
+/* BOTONES */
+
+.botones{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+}
+
+button{
+    padding:14px 24px;
+    border:none;
+    border-radius:12px;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button:hover{
+    transform:translateY(-3px);
+}
+
+.btn-robar{
+    background:#2563eb;
+}
+
+.btn-pasar{
+    background:#ca8a04;
+}
+
+.btn-reset{
+    background:#dc2626;
+}
+
+@media(max-width:700px){
+
+    .horizontal{
+        width:90px;
+        height:48px;
+    }
+
+    .vertical{
+        width:48px;
+        height:90px;
+    }
+
+    .punto{
+        width:8px;
+        height:8px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>DOMINÓ DE ANAPAOLA</h1>
+</header>
+
+<div class="info">
+    <div>JUGADOR <span id="playerCount">0</span></div>
+    <div>CPU 1 <span id="cpu1Count">0</span></div>
+    <div>CPU 2 <span id="cpu2Count">0</span></div>
+    <div>CPU 3 <span id="cpu3Count">0</span></div>
+</div>
+
+<div id="mensaje">Cargando...</div>
+
+<div id="mesa"></div>
+
+<div id="zonaJugador">
+
+    <div id="mano"></div>
+
+    <div class="botones">
+        <button class="btn-robar" onclick="robar()">🁢 Robar</button>
+        <button class="btn-pasar" onclick="pasarTurno()">⏭ Pasar</button>
+        <button class="btn-reset" onclick="reiniciar()">↺ Nuevo Juego</button>
+    </div>
+
+</div>
+
+<script>
+
+/* VARIABLES */
+
+let fichas=[];
+let jugador=[];
+let cpu1=[];
+let cpu2=[];
+let cpu3=[];
+let mesa=[];
+
+let turno=0;
+
+/* CREAR FICHAS */
+
+function crearFichas(){
+
+    fichas=[];
+
+    for(let i=0;i<=6;i++){
+
+        for(let j=i;j<=6;j++){
+
+            fichas.push([i,j]);
+
+        }
+    }
+}
+
+/* MEZCLAR */
+
+function mezclar(arr){
+
+    for(let i=arr.length-1;i>0;i--){
+
+        let j=Math.floor(Math.random()*(i+1));
+
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+}
+
+/* REPARTIR */
+
+function repartir(){
+
+    jugador=fichas.splice(0,7);
+    cpu1=fichas.splice(0,7);
+    cpu2=fichas.splice(0,7);
+    cpu3=fichas.splice(0,7);
+}
+
+/* PUNTOS */
+
+function crearPuntosHTML(n){
+
+    const p={
+        0:[],
+        1:[4],
+        2:[0,8],
+        3:[0,4,8],
+        4:[0,2,6,8],
+        5:[0,2,4,6,8],
+        6:[0,3,6,2,5,8]
+    };
+
+    let html="";
+
+    for(let i=0;i<9;i++){
+
+        html += p[n].includes(i)
+        ? '<div class="punto"></div>'
+        : '<div></div>';
+    }
+
+    return html;
+}
+
+/* CREAR FICHA */
+
+function crearFichaUI(f,mesaMode=false){
+
+    const div=document.createElement("div");
+
+    const doble=f[0]===f[1];
+
+    if(mesaMode){
+
+        div.className=doble
+        ? "ficha vertical"
+        : "ficha horizontal";
+
+    }else{
+
+        div.className="ficha vertical";
+    }
+
+    div.innerHTML=`
+        <div class="lado">${crearPuntosHTML(f[0])}</div>
+        <div class="linea"></div>
+        <div class="lado">${crearPuntosHTML(f[1])}</div>
+    `;
+
+    return div;
+}
+
+/* MOSTRAR */
+
+function mostrarTodo(){
+
+    const mesaDiv=document.getElementById("mesa");
+    const manoDiv=document.getElementById("mano");
+
+    mesaDiv.innerHTML=`
+    <div class="cpuContainer">
+
+        <div id="cpu1Zona" class="cpuZona"></div>
+
+        <div id="cpu2Zona" class="cpuZona"></div>
+
+        <div id="cpu3Zona" class="cpuZona"></div>
+
+    </div>
+
+    <div id="mesaCentro"></div>
+    `;
+
+    manoDiv.innerHTML="";
+
+    const mesaCentro=document.getElementById("mesaCentro");
+
+    /* MESA */
+
+    mesa.forEach(f=>{
+
+        mesaCentro.appendChild(crearFichaUI(f,true));
+
+    });
+
+    /* CPUs */
+
+    const cpu1Zona=document.getElementById("cpu1Zona");
+
+    cpu1.forEach(f=>{
+
+        cpu1Zona.appendChild(crearFichaUI(f,true));
+
+    });
+
+    const cpu2Zona=document.getElementById("cpu2Zona");
+
+    cpu2.forEach(f=>{
+
+        cpu2Zona.appendChild(crearFichaUI(f,true));
+
+    });
+
+    const cpu3Zona=document.getElementById("cpu3Zona");
+
+    cpu3.forEach(f=>{
+
+        cpu3Zona.appendChild(crearFichaUI(f,true));
+
+    });
+
+    /* JUGADOR */
+
+    jugador.forEach((f,i)=>{
+
+        const ficha=crearFichaUI(f);
+
+        ficha.onclick=()=>jugarJugador(i);
+
+        manoDiv.appendChild(ficha);
+
+    });
+
+    playerCount.innerText=jugador.length;
+    cpu1Count.innerText=cpu1.length;
+    cpu2Count.innerText=cpu2.length;
+    cpu3Count.innerText=cpu3.length;
+}
+
+/* PONER */
+
+function ponerEnMesa(f,arr,idx){
+
+    if(mesa.length===0){
+
+        mesa.push(f);
+
+        arr.splice(idx,1);
+
+        return true;
+    }
+
+    let iz=mesa[0][0];
+    let de=mesa[mesa.length-1][1];
+
+    if(f[1]===iz){
+
+        mesa.unshift(f);
+
+    }else if(f[0]===iz){
+
+        mesa.unshift([f[1],f[0]]);
+
+    }else if(f[0]===de){
+
+        mesa.push(f);
+
+    }else if(f[1]===de){
+
+        mesa.push([f[1],f[0]]);
+
+    }else{
+
+        return false;
+    }
+
+    arr.splice(idx,1);
+
+    return true;
+}
+
+/* JUGADOR */
+
+function jugarJugador(i){
+
+    if(turno!==0) return;
+
+    if(ponerEnMesa(jugador[i],jugador,i)){
+
+        if(jugador.length===0){
+
+            mensaje.innerText="🏆 ¡GANASTE!";
+
+            mostrarTodo();
+
+            return;
+        }
+
+        turno=1;
+
+        pasarACPU();
+
+    }else{
+
+        mensaje.innerText="⚠ Esa ficha no conecta";
+    }
+
+    mostrarTodo();
+}
+
+/* ROBAR */
+
+function robar(){
+
+    if(turno!==0) return;
+
+    if(fichas.length>0){
+
+        jugador.push(fichas.pop());
+
+        mostrarTodo();
+
+    }else{
+
+        mensaje.innerText="No quedan fichas";
+    }
+}
+
+/* PASAR */
+
+function pasarTurno(){
+
+    if(turno!==0) return;
+
+    turno=1;
+
+    pasarACPU();
+}
+
+/* CPU */
+
+async function pasarACPU(){
+
+    while(turno!==0){
+
+        let cpu=[null,cpu1,cpu2,cpu3][turno];
+
+        mensaje.innerText=`CPU ${turno} jugando...`;
+
+        await new Promise(r=>setTimeout(r,1000));
+
+        let mov=false;
+
+        for(let i=0;i<cpu.length;i++){
+
+            if(ponerEnMesa(cpu[i],cpu,i)){
+
+                mov=true;
+
+                break;
+            }
+        }
+
+        if(!mov && fichas.length>0){
+
+            cpu.push(fichas.pop());
+
+        }
+
+        if(cpu.length===0){
+
+            mensaje.innerText=`💀 CPU ${turno} ganó`;
+
+            mostrarTodo();
+
+            return;
+        }
+
+        turno=(turno+1)%4;
+
+        mostrarTodo();
+    }
+
+    mensaje.innerText="Tu turno";
+}
+
+/* REINICIAR */
+
+function reiniciar(){
+
+    crearFichas();
+
+    mezclar(fichas);
+
+    repartir();
+
+    mesa=[];
+
+    mesa.push([6,6]);
+
+    turno=0;
+
+    mensaje.innerText="Tu turno";
+
+    mostrarTodo();
+}
+
+reiniciar();
+
+</script>
+
+</body>
+</html>
